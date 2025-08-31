@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AML Detection System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/sigma@3.0.0-beta.20/dist/sigma.min.js"></script>
+    <script src="https://unpkg.com/graphology@0.24.1/dist/graphology.umd.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-shield-alt"></i> AML Detection System</h1>
+                <p>Anti-Money Laundering Detection using XGBoost</p>
+                <div class="status-indicator">
+                    <span id="api-status" class="status-dot offline"></span>
+                    <span id="status-text">Checking API...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav-tabs">
+            <button class="tab-btn active" data-tab="single">Single Transaction</button>
+            <button class="tab-btn" data-tab="batch">Batch Analysis</button>
+            <button class="tab-btn" data-tab="csv">CSV Upload</button>
+            <button class="tab-btn" data-tab="graph">Graph View</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Single Transaction Tab -->
+            <div id="single-tab" class="tab-content active">
+                <div class="card">
+                    <h2><i class="fas fa-search"></i> Single Transaction Analysis</h2>
+                    <form id="single-transaction-form" class="transaction-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="from-bank">From Bank</label>
+                                <input type="number" id="from-bank" name="From Bank" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account">Account</label>
+                                <input type="text" id="account" name="Account" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="to-bank">To Bank</label>
+                                <input type="number" id="to-bank" name="To Bank" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account-1">To Account</label>
+                                <input type="text" id="account-1" name="Account.1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="amount">Amount Received</label>
+                                <input type="number" id="amount" name="Amount Received" step="0.01" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="currency">Currency</label>
+                                <select id="currency" name="Receiving Currency" required>
+                                    <option value="">Select Currency</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                    <option value="JPY">JPY</option>
+                                    <option value="CAD">CAD</option>
+                                    <option value="AUD">AUD</option>
+                                    <option value="CHF">CHF</option>
+                                    <option value="CNY">CNY</option>
+                                    <option value="INR">INR</option>
+                                    <option value="BRL">BRL</option>
+                                    <option value="MXN">MXN</option>
+                                    <option value="KRW">KRW</option>
+                                    <option value="SGD">SGD</option>
+                                    <option value="HKD">HKD</option>
+                                    <option value="SEK">SEK</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="payment-format">Payment Format</label>
+                                <select id="payment-format" name="Payment Format" required>
+                                    <option value="">Select Format</option>
+                                    <option value="ACH">ACH</option>
+                                    <option value="Wire">Wire</option>
+                                    <option value="Check">Check</option>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Credit">Credit</option>
+                                    <option value="Debit">Debit</option>
+                                    <option value="Transfer">Transfer</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" id="load-sample" class="btn btn-secondary">
+                                <i class="fas fa-file-import"></i> Load Sample Data
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Analyze Transaction
+                            </button>
+                        </div>
+                    </form>
+                    <div id="single-result" class="result-container"></div>
+                </div>
+            </div>
+
+            <!-- Batch Analysis Tab -->
+            <div id="batch-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-list"></i> Batch Transaction Analysis</h2>
+                    <div class="batch-controls">
+                        <button id="add-transaction" class="btn btn-secondary">
+                            <i class="fas fa-plus"></i> Add Transaction
+                        </button>
+                        <button id="clear-batch" class="btn btn-outline">
+                            <i class="fas fa-trash"></i> Clear All
+                        </button>
+                        <button id="analyze-batch" class="btn btn-primary">
+                            <i class="fas fa-chart-line"></i> Analyze Batch
+                        </button>
+                    </div>
+                    <div id="batch-transactions" class="batch-list"></div>
+                    <div id="batch-result" class="result-container"></div>
+                </div>
+            </div>
+
+            <!-- CSV Upload Tab -->
+            <div id="csv-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-file-csv"></i> CSV File Analysis</h2>
+                    <div class="upload-area" id="csv-upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <p>Drag and drop your CSV file here or click to browse</p>
+                        <input type="file" id="csv-file" accept=".csv" hidden>
+                        <button type="button" class="btn btn-primary"
+                            onclick="document.getElementById('csv-file').click()">
+                            Choose CSV File
+                        </button>
+                    </div>
+                    <div class="csv-info">
+                        <h3>Required CSV Columns:</h3>
+                        <ul>
+                            <li>From Bank</li>
+                            <li>Account</li>
+                            <li>To Bank</li>
+                            <li>Account.1</li>
+                            <li>Amount Received</li>
+                            <li>Receiving Currency</li>
+                            <li>Payment Format</li>
+                        </ul>
+                    </div>
+                    <div id="csv-result" class="result-container"></div>
+                </div>
+            </div>
+
+            <!-- Graph View Tab -->
+            <div id="graph-tab" class="tab-content">
+                <div class="card">
+                    <h2><i class="fas fa-project-diagram"></i> Transaction Network Graph</h2>
+                    <div class="graph-controls">
+                        <button id="reset-camera" class="btn btn-secondary">
+                            <i class="fas fa-home"></i> Reset View
+                        </button>
+                        <button id="toggle-labels" class="btn btn-secondary">
+                            <i class="fas fa-tags"></i> Toggle Labels
+                        </button>
+                        <div class="graph-info">
+                            <span id="graph-stats">No data loaded</span>
+                        </div>
+                    </div>
+                    <div id="graph-container" class="graph-container">
+                        <div class="graph-placeholder" id="graph-placeholder">
+                            <i class="fas fa-network-wired"></i>
+                            <p>Run a batch analysis or upload CSV to view the transaction network</p>
+                        </div>
+                        <div id="sigma-container" style="width: 100%; height: 100%; display: none;"></div>
+                    </div>
+                    <div class="graph-legend">
+                        <div class="legend-item">
+                            <span class="legend-dot suspicious"></span>
+                            <span>Suspicious Transaction</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot normal"></span>
+                            <span>Normal Transaction</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot high-risk"></span>
+                            <span>High Risk Account</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-dot low-risk"></span>
+                            <span>Low Risk Account</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay">
+            <div class="loading-content">
+                <div class="spinner"></div>
+                <h3 id="loading-title">Processing transactions...</h3>
+                <p id="loading-message">Please wait while we analyze your data</p>
+
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                <div class="progress-text" id="progress-text">0%</div>
+
+                <div id="upload-states">
+                    <div class="upload-state" id="state-upload">
+                        <i class="fas fa-upload"></i>
+                        <span>Uploading file...</span>
+                    </div>
+                    <div class="upload-state" id="state-validate">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Validating data...</span>
+                    </div>
+                    <div class="upload-state" id="state-process">
+                        <i class="fas fa-cogs"></i>
+                        <span>Processing transactions...</span>
+                    </div>
+                    <div class="upload-state" id="state-analyze">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Running ML analysis...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
